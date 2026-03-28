@@ -1,0 +1,53 @@
+/* extension/src/content/content.css */
+
+.phishlens-banner {
+    padding: 12px 20px;
+    margin: 15px 0;
+    border-radius: 8px;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    animation: fadeInAll 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.3s ease;
+    z-index: 9999;
+}
+
+.phishlens-neutral {
+    background-color: #f8fafc;
+    color: #475569;
+    border-left: 5px solid #94a3b8;
+}
+
+.phishlens-success {
+    background-color: #f0fdf4;
+    color: #166534;
+    border-left: 5px solid #22c55e;
+}
+
+.phishlens-danger {
+    background-color: #fef2f2;
+    color: #991b1b;
+    border-left: 5px solid #ef4444;
+    animation: pulseDanger 2s infinite;
+}
+
+.phishlens-error {
+    background-color: #fffbeb;
+    color: #b45309;
+    border-left: 5px solid #f59e0b;
+}
+
+@keyframes fadeInAll {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulseDanger {
+    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}

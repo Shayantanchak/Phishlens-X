@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend-api
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend-api:/app
+      - ./backend-api/phishlens.db:/app/phishlens.db
+    environment:
+      - ENVIRONMENT=development
+    networks:
+      - tapia-network
+
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./dashboard:/app
+      - /app/node_modules
+    networks:
+      - tapia-network
+    depends_on:
+      - backend
+
+networks:
+  tapia-network:
+    driver: bridge
