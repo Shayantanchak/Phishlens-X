@@ -24,8 +24,8 @@
     "webRequest"
   ],
   "host_permissions": [
+    "https://phishlens-x.onrender.com/api/v1/*",
     "http://localhost:8000/api/v1/*",
-    "https://api.phishlensx.com/*",
     "*://mail.google.com/*",
     "*://outlook.office.com/*",
     "*://outlook.live.com/*"

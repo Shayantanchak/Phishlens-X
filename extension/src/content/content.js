@@ -1,32 +1,26 @@
 console.log("PhishLens X Content Script injected.");
 
-// A simple state tracker to avoid analyzing the same email multiple times
 const analyzedEmails = new Set();
+const CLOUD_API_URL = "https://phishlens-x.onrender.com/api/v1/analyze";
+const LOCAL_API_URL = "http://localhost:8000/api/v1/analyze";
 
 function extractGmailData() {
-    // Basic Gmail DOM selectors
     const subjectEl = document.querySelector('h2.hP');
-    if (!subjectEl) return null; // No email currently open
+    if (!subjectEl) return null;
 
-    // Get the email ID or some unique identifier (e.g., from the URL hash or subject text)
-    // Here we use the subject text combined with URL hash as a basic identifier
     const emailId = window.location.hash + "|" + subjectEl.innerText;
-    
     if (analyzedEmails.has(emailId)) return null;
 
     const senderEl = document.querySelector('.gD');
     const senderEmail = senderEl ? senderEl.getAttribute('email') : '';
     const senderName = senderEl ? (senderEl.getAttribute('name') || senderEl.innerText) : '';
 
-    // The body is often in a specific div inside an iframe or a specific class
     const bodyEls = document.querySelectorAll('.a3s.aiL');
     let body = "";
     if (bodyEls.length > 0) {
-        // usually the last one is the most recent message in the thread
         body = bodyEls[bodyEls.length - 1].innerText;
     }
 
-    // Extract URLs from the body
     const urls = [];
     if (bodyEls.length > 0) {
         const linkEls = bodyEls[bodyEls.length - 1].querySelectorAll('a');
@@ -46,25 +40,21 @@ function extractGmailData() {
         sender_email: senderEmail || "unknown@unknown.com",
         sender_name: senderName || "Unknown",
         urls: urls,
-        headers: {} // Hard to get headers reliably from front-end without specific API access
+        headers: {}
     };
 }
 
 function extractOutlookData() {
-    // Basic Outlook DOM selectors
-    // This is a simplification; Outlook DOM changes frequently
     const subjectEl = document.querySelector('[aria-label="Subject"]');
     if (!subjectEl) return null;
 
     const emailId = window.location.hash + "|" + subjectEl.innerText;
     if (analyzedEmails.has(emailId)) return null;
 
-    // Sender logic for outlook
-    const senderEl = document.querySelector('.OZZyN span, .OZZyN div'); // generic guess
+    const senderEl = document.querySelector('.OZZyN span, .OZZyN div');
     const senderEmail = senderEl ? senderEl.innerText : 'unknown@unknown.com';
     const senderName = 'Unknown';
 
-    // Body
     const bodyEl = document.querySelector('[aria-label="Message body"]');
     const body = bodyEl ? bodyEl.innerText : "";
 
@@ -94,12 +84,10 @@ function extractOutlookData() {
 function analyzeEmail(data, containerToInjectIndicator) {
     if (!data) return;
 
-    console.log("Analyzing email with PhishLens X:", data.subject);
+    console.log("Analyzing email with PhishLens X Cloud:", data.subject);
 
-    // Show a loading indicator
     showIndicator("PhishLens X: Analyzing email concepts...", "neutral", containerToInjectIndicator);
 
-    // Prepare payload matching ThreatCreate schema
     const payload = {
         subject: data.subject,
         body: data.body,
@@ -109,12 +97,18 @@ function analyzeEmail(data, containerToInjectIndicator) {
         headers: data.headers
     };
 
-    fetch("http://localhost:8000/api/v1/analyze", {
+    // Try live cloud backend first, fallback to local if offline
+    fetch(CLOUD_API_URL, {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
+    })
+    .catch(() => {
+        return fetch(LOCAL_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
     })
     .then(response => {
         if (!response.ok) {
@@ -124,7 +118,6 @@ function analyzeEmail(data, containerToInjectIndicator) {
     })
     .then(result => {
         console.log("PhishLens Result:", result);
-        // Handle result
         if (result.verdict === "phishing") {
             showIndicator(`⚠️ WARNING: ${result.threat_category} Detected! Confidence: ${(result.confidence_score * 100).toFixed(1)}%`, "danger", containerToInjectIndicator);
         } else {
@@ -133,12 +126,11 @@ function analyzeEmail(data, containerToInjectIndicator) {
     })
     .catch(error => {
         console.error("PhishLens Analysis Failed:", error);
-         showIndicator("❌ PhishLens Analysis Failed. Verify backend is running on port 8000.", "error", containerToInjectIndicator);
+        showIndicator("❌ PhishLens Analysis Failed.", "error", containerToInjectIndicator);
     });
 }
 
 function showIndicator(message, status, containerClassOrElement) {
-    // Remove existing if any
     const existing = document.getElementById("phishlens-indicator");
     if (existing) {
         existing.remove();
@@ -148,10 +140,8 @@ function showIndicator(message, status, containerClassOrElement) {
     indicator.id = "phishlens-indicator";
     indicator.textContent = message;
     
-    // Add classes based on status (css will style these)
     indicator.className = `phishlens-banner phishlens-${status}`;
 
-    // Find a place to inject. For Gmail: .ha
     let parent = null;
     if (typeof containerClassOrElement === 'string') {
         parent = document.querySelector(containerClassOrElement);
@@ -162,7 +152,6 @@ function showIndicator(message, status, containerClassOrElement) {
     if (parent) {
         parent.insertBefore(indicator, parent.firstChild);
     } else {
-        // Fallback: append to body top right
         indicator.style.position = 'fixed';
         indicator.style.top = '70px';
         indicator.style.right = '20px';
@@ -172,7 +161,6 @@ function showIndicator(message, status, containerClassOrElement) {
     }
 }
 
-// Main observer loop
 function checkForEmails() {
     const isGmail = window.location.hostname.includes('mail.google.com');
     const isOutlook = window.location.hostname.includes('outlook');
@@ -182,11 +170,9 @@ function checkForEmails() {
 
     if (isGmail) {
         data = extractGmailData();
-        // The container holding the subject and headers in Gmail
         container = document.querySelector('.ha') || null; 
     } else if (isOutlook) {
         data = extractOutlookData();
-        // Approximate container for Outlook
         container = document.querySelector('[aria-label="Message surface"]') || null; 
     }
 
@@ -195,8 +181,6 @@ function checkForEmails() {
     }
 }
 
-// Ensure the page has fully loaded
 window.addEventListener('load', () => {
-    // Run periodically to catch new emails being opened in SPAs like Gmail/Outlook
     setInterval(checkForEmails, 2000);
 });
