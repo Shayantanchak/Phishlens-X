@@ -1,8 +1,6 @@
 console.log("PhishLens X Content Script injected.");
 
 const analyzedEmails = new Set();
-const CLOUD_API_URL = "https://phishlens-x.onrender.com/api/v1/analyze";
-const LOCAL_API_URL = "http://localhost:8000/api/v1/analyze";
 
 function extractGmailData() {
     const subjectEl = document.querySelector('h2.hP');
@@ -84,7 +82,7 @@ function extractOutlookData() {
 function analyzeEmail(data, containerToInjectIndicator) {
     if (!data) return;
 
-    console.log("Analyzing email with PhishLens X Cloud:", data.subject);
+    console.log("Analyzing email with PhishLens X:", data.subject);
 
     showIndicator("PhishLens X: Analyzing email concepts...", "neutral", containerToInjectIndicator);
 
@@ -97,36 +95,26 @@ function analyzeEmail(data, containerToInjectIndicator) {
         headers: data.headers
     };
 
-    // Try live cloud backend first, fallback to local if offline
-    fetch(CLOUD_API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-    })
-    .catch(() => {
-        return fetch(LOCAL_API_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-        });
-    })
-    .then(response => {
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+    // Offload cross-origin API call to MV3 background service worker
+    chrome.runtime.sendMessage({ action: "analyzeEmail", payload: payload }, (response) => {
+        if (chrome.runtime.lastError) {
+            console.error("Chrome Runtime Error:", chrome.runtime.lastError);
+            showIndicator("❌ PhishLens Extension Connection Error.", "error", containerToInjectIndicator);
+            return;
         }
-        return response.json();
-    })
-    .then(result => {
-        console.log("PhishLens Result:", result);
-        if (result.verdict === "phishing") {
-            showIndicator(`⚠️ WARNING: ${result.threat_category} Detected! Confidence: ${(result.confidence_score * 100).toFixed(1)}%`, "danger", containerToInjectIndicator);
+
+        if (response && response.success) {
+            const result = response.data;
+            console.log("PhishLens Result:", result);
+            if (result.verdict === "phishing") {
+                showIndicator(`⚠️ WARNING: ${result.threat_category} Detected! Confidence: ${(result.confidence_score * 100).toFixed(1)}%`, "danger", containerToInjectIndicator);
+            } else {
+                showIndicator(`✅ Safe Email. Confidence: ${(result.confidence_score * 100).toFixed(1)}%`, "success", containerToInjectIndicator);
+            }
         } else {
-            showIndicator(`✅ Safe Email. Confidence: ${(result.confidence_score * 100).toFixed(1)}%`, "success", containerToInjectIndicator);
+            console.error("PhishLens Backend Error:", response?.error);
+            showIndicator("❌ Analysis Failed. Backend warming up...", "error", containerToInjectIndicator);
         }
-    })
-    .catch(error => {
-        console.error("PhishLens Analysis Failed:", error);
-        showIndicator("❌ PhishLens Analysis Failed.", "error", containerToInjectIndicator);
     });
 }
 
