@@ -15,8 +15,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application code and model artifacts
 COPY ./app ./app
 
-# Hugging Face Spaces uses port 7860 by default
-EXPOSE 7860
+# Expose default port
+EXPOSE 8000
 
-# Run FastAPI server
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "7860"]
+# Run FastAPI server binding dynamically to $PORT (works on Render, Hugging Face, and local Docker)
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
