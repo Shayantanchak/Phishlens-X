@@ -10,14 +10,13 @@ RUN apt-get update && apt-get install -y \
 
 # Copy requirements and install
 COPY requirements.txt .
-# Install dependencies (might take a while due to torch)
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy the application code
+# Copy application code and model artifacts
 COPY ./app ./app
 
-# Expose the API port
-EXPOSE 8000
+# Hugging Face Spaces uses port 7860 by default
+EXPOSE 7860
 
-# Run the FastAPI server
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Run FastAPI server
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "7860"]
