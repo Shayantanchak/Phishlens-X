@@ -181,7 +181,7 @@ PhishLens-X/
 
 ---
 
-### Option A: Local Development Run
+### Local Development Run
 
 #### 1. Start Backend Core API
 ```bash
@@ -223,22 +223,4 @@ npm run dev
 
 ---
 
-### Option B: Containerized Run with Docker Compose
 
-To launch the complete application stack (Backend API + React Dashboard) with a single command:
-
-```bash
-docker-compose up --build
-```
-
----
-
-## 📖 Deployment Documentation
-
-For instructions on deploying PhishLens-X to free production infrastructure (Hugging Face Spaces for the AI API and Vercel/Render for the Dashboard), refer to [docs/DEPLOYMENT.md](file:///c:/Users/schak/.gemini/antigravity/scratch/PhishLens-X/docs/DEPLOYMENT.md).
-
----
-
-## 📜 License
-
-Distributed under the **MIT License**. See `LICENSE` for more information.
